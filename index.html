@@ -54,11 +54,8 @@
     <section id="rejected" class="card" hidden>تم رفض الحساب.</section>
 
     <section id="home" hidden>
-      <nav>
-        <a href="#home">الرئيسية</a>
-        <a href="#fav">المفضلة</a>
-        <a href="#manage" id="manageLink" hidden>الإدارة</a>
-      </nav>
+      <button type="button" id="menu">☰ القائمة</button>
+      <nav id="side"></nav>
 
       <div id="vHome">
         <p id="welcome"></p>
@@ -74,16 +71,15 @@
 
       <div id="vFav" hidden><h2>المفضلة</h2><div id="favList"></div></div>
       <div id="vHymn" hidden></div>
+      <div id="vPage" hidden></div>
+      <a href="#sugg" id="fab" class="btn">اقتراحات</a>
 
       <div id="vManage" hidden>
-        <div class="card">
-          <h2>حسابات في انتظار الموافقة</h2>
-          <div id="pendingList"></div>
-        </div>
         <form id="hymnForm" class="card">
           <h2>إضافة أو تعديل لحن</h2>
           <input name="hymnName" placeholder="اسم اللحن" maxlength="120" required>
           <select name="category" required></select>
+          <input name="altNames" placeholder="أسماء بديلة (اختياري)" maxlength="200">
           <input name="tasleem" type="url" placeholder="رابط التسليم (اختياري)">
           <input name="muragaa" type="url" placeholder="رابط المراجعة (اختياري)">
           <button>حفظ</button>
