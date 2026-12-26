@@ -4,6 +4,7 @@ import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWith
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot,
   serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
+import { startLibrary, stopLibrary } from "./library.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -14,7 +15,7 @@ let stops = [];
 
 const show = name => screens.forEach(s => $(s).hidden = s !== name);
 const say = text => $("msg").textContent = text;
-const stopAll = () => { stops.forEach(f => f()); stops = []; };
+const stopAll = () => { stops.forEach(f => f()); stops = []; stopLibrary(); };
 
 const errors = {
   "auth/email-already-in-use": "الإيميل ده مسجل قبل كده.",
@@ -93,20 +94,21 @@ onAuthStateChanged(auth, async user => {
   stopAll();
   say("");
   $("logout").hidden = !user;
-  $("adminBox").hidden = true;
+  $("manageLink").hidden = true;
   $("pendingList").textContent = "";
   if (!user) return show("auth");
   show("loading");
   try {
     const isAdmin = (await getDoc(doc(db, "admins", user.uid))).exists();
     if (auth.currentUser?.uid !== user.uid) return;
-    if (isAdmin) { $("adminBox").hidden = false; watchPending(); }
+    if (isAdmin) { $("manageLink").hidden = false; watchPending(); }
     stops.push(onSnapshot(doc(db, "users", user.uid), snap => {
       const p = snap.data();
       if (!p && !isAdmin) return show("complete");
-      if (!isAdmin && p.status !== "approved") return show(p.status === "rejected" ? "rejected" : "pending");
-      $("welcome").textContent = `أهلًا ${p?.name || "بالمسؤول"}. مكتبة الألحان جاية في المرحلة الجاية.`;
+      if (!isAdmin && p.status !== "approved") { stopLibrary(); return show(p.status === "rejected" ? "rejected" : "pending"); }
+      $("welcome").textContent = `أهلًا ${p?.name || "بالمسؤول"}`;
       show("home");
+      startLibrary(db, { uid: user.uid, name: p?.name || "المسؤول", isAdmin }, fail, say);
     }, fail));
   } catch (e) { fail(e); show("auth"); }
 });
