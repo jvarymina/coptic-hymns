@@ -54,10 +54,54 @@
     <section id="rejected" class="card" hidden>تم رفض الحساب.</section>
 
     <section id="home" hidden>
-      <div class="card" id="welcome"></div>
-      <div class="card" id="adminBox" hidden>
-        <h2>حسابات في انتظار الموافقة</h2>
-        <div id="pendingList"></div>
+      <nav>
+        <a href="#home">الرئيسية</a>
+        <a href="#fav">المفضلة</a>
+        <a href="#manage" id="manageLink" hidden>الإدارة</a>
+      </nav>
+
+      <div id="vHome">
+        <p id="welcome"></p>
+        <input id="search" type="search" placeholder="ابحث عن لحن..." autocomplete="off">
+        <div id="results" hidden></div>
+        <div id="sections">
+          <h2>المضافة حديثًا</h2>
+          <div id="recent"></div>
+          <h2>الأكثر تفاعلًا</h2>
+          <div id="top"></div>
+        </div>
+      </div>
+
+      <div id="vFav" hidden><h2>المفضلة</h2><div id="favList"></div></div>
+      <div id="vHymn" hidden></div>
+
+      <div id="vManage" hidden>
+        <div class="card">
+          <h2>حسابات في انتظار الموافقة</h2>
+          <div id="pendingList"></div>
+        </div>
+        <form id="hymnForm" class="card">
+          <h2>إضافة أو تعديل لحن</h2>
+          <input name="hymnName" placeholder="اسم اللحن" maxlength="120" required>
+          <select name="category" required></select>
+          <input name="tasleem" type="url" placeholder="رابط التسليم (اختياري)">
+          <input name="muragaa" type="url" placeholder="رابط المراجعة (اختياري)">
+          <button>حفظ</button>
+          <button type="button" class="link" id="cancelEdit">مسح الخانات</button>
+        </form>
+        <form id="bulkForm" class="card">
+          <h2>إضافة جماعية</h2>
+          <small>كل لحن في سطر: الاسم | التصنيف | رابط التسليم | رابط المراجعة</small>
+          <textarea id="bulkText" rows="6" required></textarea>
+          <button>إضافة الكل</button>
+        </form>
+        <form id="catForm" class="card">
+          <h2>التصنيفات</h2>
+          <input name="catName" placeholder="تصنيف جديد" maxlength="40" required>
+          <button>إضافة تصنيف</button>
+          <div id="catList"></div>
+        </form>
+        <div class="card"><h2>كل الألحان</h2><div id="manageList"></div></div>
       </div>
     </section>
 
