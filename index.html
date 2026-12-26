@@ -7,13 +7,20 @@
   <title>Coptic Hymns</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.dataset.theme = (() => { try { return localStorage.getItem("theme"); } catch {} })() || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-  <main>
+  <header>
+    <img src="icon-192.png" alt="">
     <h1>Coptic Hymns</h1>
+    <button type="button" class="icon" id="theme" aria-label="تغيير المظهر"></button>
+    <button type="button" class="icon" id="logout" aria-label="تسجيل الخروج" hidden><svg viewBox="0 0 24 24"><path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9"/></svg></button>
+  </header>
+  <main>
+    
     <p id="msg" role="status"></p>
 
     <section id="loading">جاري التحميل...</section>
@@ -54,12 +61,17 @@
     <section id="rejected" class="card" hidden>تم رفض الحساب.</section>
 
     <section id="home" hidden>
-      <button type="button" id="menu">☰ القائمة</button>
+      <div id="tools">
+        <a id="switch" hidden></a>
+        <a href="#notif" id="bell" class="icon" aria-label="الإشعارات"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg><span id="badge" hidden></span></a>
+      </div>
       <nav id="side"></nav>
 
       <div id="vHome">
-        <p id="welcome"></p>
-        <input id="search" type="search" placeholder="ابحث عن لحن..." autocomplete="off">
+        <div class="hero">
+          <p id="welcome"></p>
+          <input id="search" type="search" placeholder="ابحث عن لحن..." autocomplete="off">
+        </div>
         <div id="results" hidden></div>
         <div id="sections">
           <h2>المضافة حديثًا</h2>
@@ -72,7 +84,6 @@
       <div id="vFav" hidden><h2>المفضلة</h2><div id="favList"></div></div>
       <div id="vHymn" hidden></div>
       <div id="vPage" hidden></div>
-      <a href="#sugg" id="fab" class="btn">اقتراحات</a>
 
       <div id="vManage" hidden>
         <form id="hymnForm" class="card">
@@ -101,9 +112,9 @@
       </div>
     </section>
 
-    <button id="logout" class="link" hidden>تسجيل الخروج</button>
-  </main>
+    </main>
   <script type="module" src="app.js"></script>
+  <script src="theme.js"></script>
   <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 </body>
 </html>
