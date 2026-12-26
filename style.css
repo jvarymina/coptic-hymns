@@ -14,3 +14,11 @@ button.link{background:none;color:var(--gold)}
 button:disabled{opacity:.6}
 .row{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--gold);padding-top:8px;text-align:right}
 .row span{flex:1}
+nav{display:flex;justify-content:center;gap:18px;margin-bottom:12px}
+a{color:var(--gold);text-decoration:none}
+select,textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--gold);background:var(--card);color:inherit}
+#search{width:100%}
+h2{margin-block:14px 8px}
+.item{display:flex;color:inherit;text-align:right}
+.btn{background:var(--main);color:#fff;padding:10px;border-radius:10px}
+#msg{position:sticky;top:0;background:var(--bg);z-index:1}
