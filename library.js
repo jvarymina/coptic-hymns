@@ -39,7 +39,7 @@ function fill(id, items, empty) {
 const card = h => {
   const a = el("a", "", "card item");
   a.href = "#hymn/" + h.id;
-  a.append(el("strong", "♪ " + h.name), el("small", h.category));
+  a.append(el("strong", h.name), el("small", h.category));
   return a;
 };
 const byId = id => hymns.find(h => h.id === id);
@@ -156,7 +156,6 @@ function render() {
   const view = page === "hymn" ? "vHymn" : page === "fav" ? "vFav" : page === "manage" && ctx.isAdmin ? "vManage"
     : ["sugg", "msgs", "notif", "activity", "account"].includes(page) || adminPage ? "vPage" : "vHome";
   ["vHome", "vFav", "vHymn", "vManage", "vPage"].forEach(v => $(v).hidden = v !== view);
-  $("fab").hidden = adminPage || page === "sugg";
   sidebar(adminPage, page || "home");
   // Pages keep their own listeners, so open them only when the route changes
   const route = view === "vPage" ? page + loaded : "";
@@ -175,20 +174,36 @@ function render() {
   search();
 }
 
+const ICONS = {
+  home: "M3 11 12 4l9 7M5 10v10h14V10", fav: "M12 4l2.5 5 5.500.8-4 3.900 1 5.500-5-2.600-5 2.600 1-5.500-4-3.900 5.500-.8z",
+  sugg: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v1h6v-1a6 6 0 0 0-3-11z", msgs: "M4 5h16v11H9l-5 4z",
+  activity: "M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", account: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c1-5 15-5 16 0",
+  manage: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  "a-users": "M9 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM2 20c1-6 13-6 14 0M16 5a3.500 3.500 0 0 1 0 7M18 15c2 .5 3.500 2 4 5",
+  "a-stats": "M5 20V11M12 20V4M19 20v-6"
+};
+ICONS["a-sugg"] = ICONS.sugg; ICONS["a-msgs"] = ICONS.msgs; ICONS["a-log"] = ICONS.activity;
+
 function sidebar(admin, current) {
   const links = admin
     ? [["manage", "الألحان"], ["a-sugg", "الاقتراحات"], ["a-users", "المستخدمين"], ["a-msgs", "الرسائل"],
-      ["a-stats", "الإحصائيات"], ["a-log", "سجل النشاط"], ["home", "Switch to Prayer"]]
-    : [["home", "الرئيسية"], ["fav", "المفضلة"], ["sugg", "اقتراحاتي"], ["msgs", "الرسائل"],
-      ["notif", "الإشعارات" + (unread ? ` (${unread})` : "")], ["activity", "نشاطي"], ["account", "حسابي"],
-      ...(ctx.isAdmin ? [["manage", "Switch to Admin"]] : [])];
+      ["a-stats", "الإحصائيات"], ["a-log", "السجل"]]
+    : [["home", "الرئيسية"], ["fav", "المفضلة"], ["sugg", "اقتراحات"], ["msgs", "الرسائل"],
+      ["activity", "نشاطي"], ["account", "حسابي"]];
   $("side").replaceChildren(...links.map(([hash, text]) => {
-    const a = el("a", text, hash === current ? "active" : "");
+    const a = el("a", "", hash === current ? "active" : "");
     a.href = "#" + hash;
-    a.onclick = () => $("side").classList.remove("open");
+    const icon = el("span");
+    icon.innerHTML = `<svg viewBox="0 0 24 24"><path d="${ICONS[hash]}"/></svg>`;
+    a.append(icon, text);
     return a;
   }));
-  $("menu").textContent = "☰ القائمة" + (unread && !admin ? ` (${unread})` : "");
+  $("switch").hidden = !ctx.isAdmin;
+  $("switch").href = admin ? "#home" : "#manage";
+  $("switch").textContent = admin ? "⇄ Switch to Prayer" : "⇄ Switch to Admin";
+  $("bell").hidden = admin;
+  $("badge").hidden = !unread;
+  $("badge").textContent = unread;
 }
 
 function toHymn(name, url) {
@@ -200,7 +215,6 @@ function toHymn(name, url) {
 }
 
 function setup() {
-  $("menu").onclick = () => $("side").classList.toggle("open");
   $("search").oninput = search;
   $("cancelEdit").onclick = resetForm;
   addEventListener("hashchange", () => { say(""); render(); });
