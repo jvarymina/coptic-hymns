@@ -1,10 +1,12 @@
-import { collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, limit,
+import { collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit,
   writeBatch, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+import { openPage, closePage } from "./more.js";
 
 const $ = id => document.getElementById(id);
 const DEFAULT_CATEGORIES = ["سنوي", "كيهكي", "صوم كبير", "فرايحي", "حزايني"];
 let db, ctx, fail, say;
-let hymns = [], cats = [], favs = new Set(), top = [], stops = [], logged = new Map(), loaded = false, viewed = "";
+let hymns = [], cats = [], favs = new Set(), top = [], stops = [], logged = new Map(), loaded = false, viewed = "", opened = "", unread = 0;
 
 const normalize = s => String(s || "").replace(/[\u064B-\u065F\u0670\u0640]/g, "")
   .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/[ىئ]/g, "ي").replace(/ؤ/g, "و")
@@ -64,7 +66,7 @@ function search() {
   $("sections").hidden = words.length > 0;
   $("results").hidden = !words.length;
   if (!words.length) return;
-  const found = hymns.filter(h => words.every(w => normalize(h.name).includes(w)));
+  const found = hymns.filter(h => words.every(w => normalize(h.name + " " + (h.altNames || "")).includes(w)));
   fill("results", found.map(card), "مفيش لحن بالاسم ده.");
 }
 
@@ -136,6 +138,7 @@ function edit(h) {
   f.elements.hymnName.value = h.name;
   if (![...f.category.options].some(o => o.value === h.category)) f.category.add(new Option(h.category, h.category));
   f.category.value = h.category;
+  f.altNames.value = h.altNames || "";
   f.tasleem.value = h.tasleemUrl;
   f.muragaa.value = h.muragaaUrl;
   f.scrollIntoView();
@@ -149,9 +152,20 @@ function resetForm() {
 function render() {
   if (!ctx) return;
   const [page, id] = location.hash.slice(1).split("/");
-  const view = page === "hymn" ? "vHymn" : page === "fav" ? "vFav"
-    : page === "manage" && ctx.isAdmin ? "vManage" : "vHome";
-  ["vHome", "vFav", "vHymn", "vManage"].forEach(v => $(v).hidden = v !== view);
+  const adminPage = ctx.isAdmin && (page === "manage" || page?.startsWith("a-"));
+  const view = page === "hymn" ? "vHymn" : page === "fav" ? "vFav" : page === "manage" && ctx.isAdmin ? "vManage"
+    : ["sugg", "msgs", "notif", "activity", "account"].includes(page) || adminPage ? "vPage" : "vHome";
+  ["vHome", "vFav", "vHymn", "vManage", "vPage"].forEach(v => $(v).hidden = v !== view);
+  $("fab").hidden = adminPage || page === "sugg";
+  sidebar(adminPage, page || "home");
+  // Pages keep their own listeners, so open them only when the route changes
+  const route = view === "vPage" ? page + loaded : "";
+  if (route !== opened) {
+    opened = route;
+    if (route) openPage(page, { db, ctx, fail, say, youtube, toHymn, hymns: () => hymns });
+    else closePage();
+  }
+  if (view === "vPage") return;
   if (view === "vHymn") return renderHymn(id);
   viewed = "";
   if (view === "vFav") return fill("favList", hymns.filter(h => favs.has(h.id)).map(card), "لسه مفيش ألحان في المفضلة.");
@@ -161,7 +175,32 @@ function render() {
   search();
 }
 
+function sidebar(admin, current) {
+  const links = admin
+    ? [["manage", "الألحان"], ["a-sugg", "الاقتراحات"], ["a-users", "المستخدمين"], ["a-msgs", "الرسائل"],
+      ["a-stats", "الإحصائيات"], ["a-log", "سجل النشاط"], ["home", "Switch to Prayer"]]
+    : [["home", "الرئيسية"], ["fav", "المفضلة"], ["sugg", "اقتراحاتي"], ["msgs", "الرسائل"],
+      ["notif", "الإشعارات" + (unread ? ` (${unread})` : "")], ["activity", "نشاطي"], ["account", "حسابي"],
+      ...(ctx.isAdmin ? [["manage", "Switch to Admin"]] : [])];
+  $("side").replaceChildren(...links.map(([hash, text]) => {
+    const a = el("a", text, hash === current ? "active" : "");
+    a.href = "#" + hash;
+    a.onclick = () => $("side").classList.remove("open");
+    return a;
+  }));
+  $("menu").textContent = "☰ القائمة" + (unread && !admin ? ` (${unread})` : "");
+}
+
+function toHymn(name, url) {
+  resetForm();
+  $("hymnForm").elements.hymnName.value = name;
+  $("hymnForm").tasleem.value = url;
+  location.hash = "manage";
+  say("راجع التصنيف والروابط ودوس حفظ.");
+}
+
 function setup() {
+  $("menu").onclick = () => $("side").classList.toggle("open");
   $("search").oninput = search;
   $("cancelEdit").onclick = resetForm;
   addEventListener("hashchange", () => { say(""); render(); });
@@ -172,7 +211,7 @@ function setup() {
     const links = [f.tasleem.value.trim(), f.muragaa.value.trim()];
     if (links.some(l => l && !youtube(l))) return say("الرابط لازم يكون YouTube ويبدأ بـ https");
     const data = { name: f.elements.hymnName.value.trim(), category: f.category.value,
-      tasleemUrl: youtube(links[0]), muragaaUrl: youtube(links[1]) };
+      tasleemUrl: youtube(links[0]), muragaaUrl: youtube(links[1]), altNames: f.altNames.value.trim() };
     if (!data.name || !data.category) return say("اكتب الاسم واختار التصنيف.");
     try {
       if (f.dataset.id) await updateDoc(doc(db, "hymns", f.dataset.id), data);
@@ -220,11 +259,17 @@ function setup() {
 const addCategory = name => addDoc(collection(db, "categories"), { name, order: Date.now() });
 
 export function startLibrary(database, context, onError, notify) {
-  if (ctx) return;
+  if (ctx) { Object.assign(ctx, context); return; }
   if (!db) { db = database; fail = onError; say = notify; setup(); }
   ctx = context;
+  if (ctx.isAdmin && !location.hash) location.hash = "manage"; // admin lands on the dashboard
+  render();
   let seeded = false;
   stops = [
+    onSnapshot(query(collection(db, "notifications"), where("toUid", "==", ctx.uid)), s => {
+      unread = s.docs.filter(d => !d.data().read).length;
+      render();
+    }, fail),
     onSnapshot(collection(db, "hymns"), s => {
       const time = h => h.createdAt?.toMillis() ?? Date.now();
       hymns = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => time(b) - time(a));
@@ -251,6 +296,8 @@ export function startLibrary(database, context, onError, notify) {
 }
 
 export function stopLibrary() {
+  closePage();
+  opened = ""; unread = 0;
   stops.forEach(f => f());
   stops = []; hymns = []; cats = []; favs = new Set(); top = []; logged = new Map(); loaded = false; viewed = ""; ctx = null;
 }
