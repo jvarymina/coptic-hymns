@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, where, onSnapshot,
+import { getFirestore, doc, getDoc, setDoc, onSnapshot,
   serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { startLibrary, stopLibrary } from "./library.js";
@@ -68,47 +68,22 @@ $("forgot").onclick = async () => {
 
 $("logout").onclick = () => signOut(auth);
 
-function watchPending() {
-  const q = query(collection(db, "users"), where("status", "==", "pending"));
-  stops.push(onSnapshot(q, snap => {
-    const list = $("pendingList");
-    list.textContent = snap.empty ? "مفيش طلبات." : "";
-    snap.forEach(d => {
-      const row = document.createElement("div");
-      row.className = "row";
-      const info = document.createElement("span");
-      info.textContent = `${d.data().name} - ${d.data().church}`;
-      row.append(info);
-      for (const [label, status] of [["موافقة", "approved"], ["رفض", "rejected"]]) {
-        const b = document.createElement("button");
-        b.textContent = label;
-        b.onclick = () => updateDoc(d.ref, { status }).catch(fail);
-        row.append(b);
-      }
-      list.append(row);
-    });
-  }, fail));
-}
-
 onAuthStateChanged(auth, async user => {
   stopAll();
   say("");
   $("logout").hidden = !user;
-  $("manageLink").hidden = true;
-  $("pendingList").textContent = "";
   if (!user) return show("auth");
   show("loading");
   try {
     const isAdmin = (await getDoc(doc(db, "admins", user.uid))).exists();
     if (auth.currentUser?.uid !== user.uid) return;
-    if (isAdmin) { $("manageLink").hidden = false; watchPending(); }
     stops.push(onSnapshot(doc(db, "users", user.uid), snap => {
       const p = snap.data();
       if (!p && !isAdmin) return show("complete");
       if (!isAdmin && p.status !== "approved") { stopLibrary(); return show(p.status === "rejected" ? "rejected" : "pending"); }
       $("welcome").textContent = `أهلًا ${p?.name || "بالمسؤول"}`;
       show("home");
-      startLibrary(db, { uid: user.uid, name: p?.name || "المسؤول", isAdmin }, fail, say);
+      startLibrary(db, { uid: user.uid, name: p?.name || "المسؤول", church: p?.church || "", isAdmin }, fail, say);
     }, fail));
   } catch (e) { fail(e); show("auth"); }
 });
