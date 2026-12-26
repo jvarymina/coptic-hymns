@@ -22,3 +22,16 @@ h2{margin-block:14px 8px}
 .item{display:flex;color:inherit;text-align:right}
 .btn{background:var(--main);color:#fff;padding:10px;border-radius:10px}
 #msg{position:sticky;top:0;background:var(--bg);z-index:1}
+#menu{margin-bottom:10px}
+nav#side{display:none;flex-direction:column;gap:4px;background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:10px;margin-bottom:12px}
+nav#side.open{display:flex}
+#side a{padding:8px;border-radius:8px}
+#side a.active{background:var(--main);color:#fff}
+#fab{position:fixed;left:16px;bottom:16px;box-shadow:0 2px 8px #0005;padding:10px 18px}
+#home{padding-bottom:60px}
+.reply{border-right:3px solid var(--gold);padding-right:8px}
+p{overflow-wrap:anywhere}
+@media (min-width:900px){
+  #menu{display:none}
+  nav#side{display:flex;position:fixed;right:16px;top:16px;width:200px}
+}
