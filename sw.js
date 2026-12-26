@@ -1,5 +1,5 @@
-const CACHE = "coptic-hymns-v4";
-const FILES = ["./", "index.html", "style.css", "app.js", "library.js", "more.js", "firebase-config.js", "manifest.json",
+const CACHE = "coptic-hymns-v5";
+const FILES = ["./", "index.html", "style.css", "app.js", "library.js", "more.js", "theme.js", "firebase-config.js", "manifest.json",
   "offline.html", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
