@@ -1,5 +1,5 @@
-const CACHE = "coptic-hymns-v5";
-const FILES = ["./", "index.html", "style.css", "app.js", "library.js", "more.js", "theme.js", "firebase-config.js", "manifest.json",
+const CACHE = "coptic-hymns-v7";
+const FILES = ["./", "index.html", "style.css", "app.js", "library.js", "more.js", "theme.js", "push.js", "push-config.js", "firebase-config.js", "manifest.json",
   "offline.html", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -25,5 +25,24 @@ self.addEventListener("fetch", e => {
   }).catch(async () => {
     if (e.request.mode === "navigate") return caches.match("offline.html");
     return (await caches.match(e.request)) || Response.error();
+  }));
+});
+
+// Ready for server push (needs a sender); expects JSON: { "body": "...", "url": "#msgs" }
+self.addEventListener("push", e => {
+  let data = {};
+  try { data = e.data?.json() || {}; } catch {}
+  e.waitUntil(self.registration.showNotification("Coptic Hymns", {
+    body: data.body || "عندك إشعار جديد", icon: "icon-192.png", dir: "rtl", lang: "ar", tag: "coptic-new", renotify: true, data: { url: data.url || "#notif" }
+  }));
+});
+
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const target = new URL(e.notification.data?.url || "#notif", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    const open = list.find(c => c.url.startsWith(self.registration.scope));
+    if (open) return open.navigate(target).then(c => (c || open).focus()).catch(() => open.focus());
+    return self.clients.openWindow(target);
   }));
 });
