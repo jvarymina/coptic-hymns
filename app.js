@@ -4,6 +4,7 @@ import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWith
 import { getFirestore, doc, getDoc, setDoc, onSnapshot,
   serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
+import { disablePush } from "./push.js";
 import { startLibrary, stopLibrary } from "./library.js";
 
 const app = initializeApp(firebaseConfig);
@@ -66,7 +67,11 @@ $("forgot").onclick = async () => {
   } catch (e) { fail(e); }
 };
 
-$("logout").onclick = () => signOut(auth);
+$("logout").onclick = async () => {
+  // Stop this device receiving the old account's notifications
+  await Promise.race([disablePush(db, auth.currentUser.uid), new Promise(r => setTimeout(r, 2000))]).catch(console.warn);
+  signOut(auth);
+};
 
 onAuthStateChanged(auth, async user => {
   stopAll();
