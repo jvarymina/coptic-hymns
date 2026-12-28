@@ -1,4 +1,4 @@
-const CACHE = "coptic-hymns-v7";
+const CACHE = "coptic-hymns-v8";
 const FILES = ["./", "index.html", "style.css", "app.js", "library.js", "more.js", "theme.js", "push.js", "push-config.js", "firebase-config.js", "manifest.json",
   "offline.html", "icon-192.png", "icon-512.png"];
 
