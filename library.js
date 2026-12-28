@@ -2,6 +2,7 @@ import { collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, quer
   writeBatch, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 import { openPage, closePage } from "./more.js";
+import { isSubscribed } from "./push.js";
 
 const $ = id => document.getElementById(id);
 const DEFAULT_CATEGORIES = ["سنوي", "كيهكي", "صوم كبير", "فرايحي", "حزايني"];
@@ -206,6 +207,14 @@ function sidebar(admin, current) {
   $("badge").textContent = unread;
 }
 
+async function popup(id, n) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  if (await isSubscribed()) return; // the server push already shows it
+  const reg = await navigator.serviceWorker.ready;
+  reg.showNotification("Coptic Hymns", { body: n.text, icon: "icon-192.png", dir: "rtl", lang: "ar",
+    tag: id, data: { url: n.type === "suggestion" ? "#sugg" : "#msgs" } });
+}
+
 function toHymn(name, url) {
   resetForm();
   $("hymnForm").elements.hymnName.value = name;
@@ -279,8 +288,12 @@ export function startLibrary(database, context, onError, notify) {
   if (ctx.isAdmin && !location.hash) location.hash = "manage"; // admin lands on the dashboard
   render();
   let seeded = false;
+  let first = true;
   stops = [
     onSnapshot(query(collection(db, "notifications"), where("toUid", "==", ctx.uid)), s => {
+      // Only notifications that arrive after opening the app
+      if (!first) s.docChanges().filter(c => c.type === "added" && !c.doc.data().read).forEach(c => popup(c.doc.id, c.doc.data()));
+      if (!s.metadata.fromCache) first = false;
       unread = s.docs.filter(d => !d.data().read).length;
       render();
     }, fail),
