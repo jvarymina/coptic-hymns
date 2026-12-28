@@ -1,6 +1,8 @@
 import { collection, doc, addDoc, updateDoc, getDocs, getCountFromServer, onSnapshot, query, where, orderBy, limit,
   writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+import { pushReady, isSubscribed, enablePush, sendPush } from "./push.js";
+
 const $ = id => document.getElementById(id);
 const TYPES = { view: "فتح صفحة", tasleem: "فتح التسليم", muragaa: "فتح المراجعة",
   fav_add: "إضافة للمفضلة", fav_remove: "إزالة من المفضلة", suggest: "اقتراح لحن" };
@@ -35,6 +37,7 @@ const col = name => collection(api.db, name);
 const mine = (name, key) => query(col(name), where(key, "==", api.ctx.uid));
 const watch = (q, draw) => stops.push(onSnapshot(q, s => draw(newest(list(s))), api.fail));
 const fillBox = (target, items, empty) => target.replaceChildren(...(items.length ? items : [el("p", empty)]));
+const wake = uids => sendPush(api.db, uids).catch(e => { console.warn(e); api.say("اتحفظ، بس إشعار الموبايل ما اتبعتش."); });
 const note = (batch, toUid, type, refId, text) => batch.set(doc(col("notifications")),
   { toUid, type, refId, text, read: false, createdAt: serverTimestamp() });
 
@@ -106,7 +109,17 @@ function msgs(view) {
 
 function notif(view) {
   const rows = el("div");
-  view.append(el("h2", "الإشعارات"), rows);
+  view.append(el("h2", "الإشعارات"));
+  const enable = button("🔔 تفعيل إشعارات الموبايل", async () => {
+    const ok = pushReady() ? await enablePush(api.db, api.ctx.uid) : await Notification.requestPermission() === "granted";
+    if (!ok) return api.say("الإشعارات مقفولة. افتحها من إعدادات المتصفح.");
+    enable.remove();
+    api.say("تم التفعيل.");
+  });
+  if ("Notification" in window) isSubscribed().then(on => {
+    if (!on && (pushReady() || Notification.permission !== "granted")) rows.before(enable);
+  }).catch(console.warn);
+  view.append(rows);
   watch(mine("notifications", "toUid"), items => fillBox(rows, items.map(n => {
     const b = box(el(n.read ? "span" : "strong", n.text), el("small", when(n)));
     b.classList.add("item");
@@ -160,6 +173,7 @@ function adminSugg(view) {
     batch.update(doc(api.db, "suggestions", s.id), { status });
     note(batch, s.uid, "suggestion", s.id, `اقتراحك "${s.hymnName}" ${STATUS[status]}.`);
     await batch.commit();
+    wake([s.uid]);
   };
   watch(col("suggestions"), items => fillBox(rows, items.map(s => {
     const card = box(el("strong", s.hymnName), el("small", `${s.userName} - ${s.church} - ${when(s)}`),
@@ -245,6 +259,7 @@ async function adminMsgs(view) {
     }
     body.value = "";
     api.say("تم الإرسال.");
+    await wake(ids);
   });
 
   const rows = el("div");
@@ -259,6 +274,7 @@ async function adminMsgs(view) {
       batch.update(doc(api.db, "messages", m.id), { allowReply: true, repliesAllowed: m.repliesUsed + 1 });
       note(batch, m.toUid, "message", m.id, "تقدر ترد على الرسالة.");
       await batch.commit();
+      wake([m.toUid]);
     }, "link"));
     return card;
   }), "مفيش رسائل."));
